@@ -1,0 +1,12 @@
+body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 0 auto; padding: 1rem; }
+textarea { width: 100%; box-sizing: border-box; font-family: monospace; }
+label { display: inline-block; margin: .25rem 0; }
+details label { display: block; }
+#status { margin: .75rem 0; }
+.warnings { border: 2px solid #b45309; padding: .25rem 1rem; }
+.item { border-left: 6px solid #999; padding: .25rem .75rem; margin: .75rem 0; }
+.item.act { border-color: #b91c1c; }
+.item.pending { border-color: #d97706; }
+.badge { font-size: .8rem; color: #555; }
+.flag { color: #92400e; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f4f6; padding: .5rem; }
