@@ -25,11 +25,22 @@ Cover every line of the log. Do not merge different topics.`;
 
 const isContent = (line: string) => line.trim() !== '' && !/^\s*(#|>|---)/.test(line);
 
-/** Keeps a date only if the log itself contains the text that states it. */
-function verifiedDate(prose: string, date: string | null, dateQuote: string | null): string | null {
+/**
+ * Keeps a date only if the log itself contains the text that states it. A year the log does not
+ * state is not taken from the model: it is the one that puts the date closest to the handover.
+ */
+function verifiedDate(prose: string, date: string | null, dateQuote: string | null, morningDate: string): string | null {
   if (!date || !dateQuote || !dateString.safeParse(date).success || !prose.includes(dateQuote)) return null;
   const day = Number(date.slice(8));
-  return new RegExp(`(^|\\D)0?${day}(\\D|$)`).test(dateQuote) ? date : null;
+  if (!new RegExp(`(^|\\D)0?${day}(\\D|$)`).test(dateQuote)) return null;
+  if (dateQuote.includes(date.slice(0, 4))) return date;
+  const year = Number(morningDate.slice(0, 4));
+  const distance = (d: string) => Math.abs(Date.parse(d) - Date.parse(morningDate));
+  const [closest] = [year - 1, year, year + 1]
+    .map((y) => `${y}${date.slice(4)}`)
+    .filter((d) => dateString.safeParse(d).success)
+    .sort((a, b) => distance(a) - distance(b));
+  return closest ?? null;
 }
 
 /**
@@ -55,7 +66,7 @@ export function buildProseSources(
       continue;
     }
     covered.fill(true, start, start + quote.length);
-    const shift = verifiedDate(prose, entry.morningDate, entry.dateQuote?.replace(/\r\n/g, '\n') ?? null);
+    const shift = verifiedDate(prose, entry.morningDate, entry.dateQuote?.replace(/\r\n/g, '\n') ?? null, morningDate);
     found.push({ start, quote, shift, operational: entry.operational, recovered: false });
   }
   if (rejected) warnings.push(`${rejected} extracted excerpt(s) did not match the log verbatim and were discarded.`);

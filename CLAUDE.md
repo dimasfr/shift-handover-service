@@ -8,7 +8,8 @@ Tests use a scripted model, so they need no API key and no network.
 - `src/prose.ts`: verbatim-checked excerpts from the free-text log
 - `src/threads.ts`: deterministic rules (resolution, state, priority, number check)
 - `src/handover.ts`: pipeline: extract, thread, verify, coverage
-- `src/llm.ts`: the only place that calls Anthropic
+- `src/llm.ts`: model interface; the only place that calls Anthropic
+- `src/gemini.ts`: the only place that calls Gemini (used when `GEMINI_API_KEY` is set)
 - `public/`: browser view
 
 ## Rules that must not be broken
@@ -24,5 +25,5 @@ Tests use a scripted model, so they need no API key and no network.
 ## Debugging a bad handover
 Filter logs by `reqId`, or by `hotelId` + `morningDate`. Read in order:
 `handover requested` (input hash, cached) → `prose processed` → `sources selected` →
-`model call finished` (stage, usage, Anthropic request ID) → `generated item rejected` (refs, reason) →
+`model call finished` (stage, usage, Anthropic request ID or Gemini response ID) → `generated item rejected` (refs, reason) →
 `handover built` (thread refs, priority, state, rejected resolutions, missed entries).

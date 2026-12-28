@@ -1,11 +1,13 @@
 import { buildApp } from './app.js';
+import { geminiLlm } from './gemini.js';
 import { anthropicLlm } from './llm.js';
 
-const hasCredentials = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-const app = await buildApp({
-  llm: hasCredentials ? anthropicLlm() : null,
-  maxPerHour: Number(process.env.MAX_GENERATIONS_PER_HOUR) || 30,
-});
-if (!hasCredentials) app.log.warn('ANTHROPIC_API_KEY is not set; generation requests will return 503');
+// Gemini is used when its key is set; otherwise Anthropic.
+const geminiKey = process.env.GEMINI_API_KEY;
+const hasAnthropic = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+const llm = geminiKey ? geminiLlm(geminiKey) : hasAnthropic ? anthropicLlm() : null;
+const app = await buildApp({ llm, maxPerHour: Number(process.env.MAX_GENERATIONS_PER_HOUR) || 30 });
+if (llm) app.log.info({ model: llm.model }, 'model configured');
+else app.log.warn('neither GEMINI_API_KEY nor ANTHROPIC_API_KEY is set; generation requests will return 503');
 
 await app.listen({ port: Number(process.env.PORT) || 3000, host: '0.0.0.0' });
