@@ -24,7 +24,13 @@ async function fetchJson(url, options) {
 
 async function run(message, action) {
   retryAction = () => run(message, action);
+  const started = Date.now();
+  const tick = () => ($('elapsed').textContent = `${Math.round((Date.now() - started) / 1000)}s`);
+  const timer = setInterval(tick, 1000);
   $('status').textContent = message;
+  $('status').className = '';
+  $('elapsed').textContent = '';
+  $('spinner').hidden = false;
   $('retry').hidden = true;
   $('generate').disabled = true;
   try {
@@ -32,8 +38,12 @@ async function run(message, action) {
     $('status').textContent = '';
   } catch (error) {
     $('status').textContent = `Failed: ${error.message}. No handover was produced.`;
+    $('status').className = 'error';
     $('retry').hidden = false;
   } finally {
+    clearInterval(timer);
+    $('elapsed').textContent = '';
+    $('spinner').hidden = true;
     $('generate').disabled = false;
   }
 }
@@ -46,18 +56,38 @@ function loadSample() {
   });
 }
 
+// Dates are plain calendar days, so they are formatted in UTC to avoid shifting by the viewer's zone.
+const formatDay = (day) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 function renderItem(item, sources) {
   const box = el('article', '', `item ${item.priority}`);
-  box.append(el('div', STATES[item.state], 'badge'), el('div', item.text));
-  if (item.action) box.append(el('div', `Next: ${item.action}`));
-  for (const flag of item.flags || []) box.append(el('div', `⚠ ${flag.kind.replaceAll('_', ' ')}: ${flag.note}`, 'flag'));
+  // Room chips only when every structured entry names its room; a partial list would mislead.
+  const events = item.refs.map((id) => sources[id]).filter((s) => s.kind !== 'prose');
+  const rooms = events.every((s) => s.room) ? [...new Set(events.map((s) => s.room))] : [];
 
-  const evidence = el('details');
-  evidence.append(el('summary', `Source (${item.refs.join(', ')})`));
+  const meta = el('div', '', 'meta');
+  meta.append(el('span', STATES[item.state], `chip state ${item.state}`));
+  for (const room of rooms) meta.append(el('span', `Room ${room}`, 'chip'));
+  box.append(meta, el('p', item.text, 'summary'));
+
+  if (item.action) {
+    const action = el('p', '', 'action');
+    action.append(el('strong', 'Next: '), item.action);
+    box.append(action);
+  }
+  for (const flag of item.flags || []) {
+    const line = el('p', '', 'flag');
+    line.append(el('strong', `⚠ ${flag.kind.replaceAll('_', ' ')}: `), flag.note);
+    box.append(line);
+  }
+
+  const evidence = el('details', '', 'evidence');
+  evidence.append(el('summary', `${item.refs.length === 1 ? '1 source' : `${item.refs.length} sources`} (${item.refs.join(', ')})`));
   for (const id of item.refs) {
     const s = sources[id];
     const when = s.timestamp || (s.shift ? `shift ending ${s.shift}` : 'night not stated');
-    evidence.append(el('div', `${id} · ${when}${s.room ? ` · room ${s.room}` : ''}`, 'badge'), el('pre', s.text));
+    evidence.append(el('div', `${id} · ${when}${s.room ? ` · room ${s.room}` : ''}`, 'muted'), el('pre', s.text));
   }
   box.append(evidence);
   return box;
@@ -65,17 +95,31 @@ function renderItem(item, sources) {
 
 function render({ morningDate, items, sources, warnings }) {
   const out = $('result');
-  out.replaceChildren(el('h2', `Morning of ${morningDate}`));
+  out.replaceChildren(el('h2', `Morning of ${formatDay(morningDate)}`));
   if (warnings.length) {
     const box = el('div', '', 'warnings');
-    for (const w of warnings) box.append(el('p', w));
+    const list = el('ul');
+    for (const w of warnings) list.append(el('li', w));
+    box.append(el('strong', 'Check before relying on this handover'), list);
     out.append(box);
   }
+  if (!items.length) return out.append(el('p', 'No items to hand over.', 'muted'));
+
+  const counts = el('nav', '', 'counts');
+  const sections = [];
   for (const [priority, heading] of Object.entries(HEADINGS)) {
     const group = items.filter((i) => i.priority === priority);
+    const count = el(group.length ? 'a' : 'span', '', `count ${priority}`);
+    if (group.length) count.href = `#${priority}`;
+    count.append(el('b', String(group.length)), el('span', heading));
+    counts.append(count);
     if (!group.length) continue;
-    out.append(el('h3', `${heading} (${group.length})`), ...group.map((i) => renderItem(i, sources)));
+    const section = el('section');
+    section.id = priority;
+    section.append(el('h3', `${heading} (${group.length})`), ...group.map((i) => renderItem(i, sources)));
+    sections.push(section);
   }
+  out.append(counts, ...sections);
 }
 
 $('form').addEventListener('submit', (event) => {
