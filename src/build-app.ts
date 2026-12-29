@@ -1,7 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { generateHandover, type Handover } from './handover.js';
 import { requestSchema } from './input.js';
@@ -19,7 +17,17 @@ export async function buildApp({ llm, logger = true, maxPerHour = 30 }: AppOptio
   const cache = new Map<string, Promise<Handover>>();
   let recent: number[] = [];
 
-  await app.register(fastifyStatic, { root: fileURLToPath(new URL('../public', import.meta.url)) });
+  // Served by hand: @fastify/static require()s an ES module, which Vercel's loader rejects.
+  // Each path stays inside its readFile call, or Vercel's file tracing leaves the file out.
+  app.get('/', async (_request, reply) =>
+    reply.type('text/html; charset=utf-8').send(await readFile(new URL('../public/index.html', import.meta.url))),
+  );
+  app.get('/app.js', async (_request, reply) =>
+    reply.type('text/javascript; charset=utf-8').send(await readFile(new URL('../public/app.js', import.meta.url))),
+  );
+  app.get('/style.css', async (_request, reply) =>
+    reply.type('text/css; charset=utf-8').send(await readFile(new URL('../public/style.css', import.meta.url))),
+  );
 
   app.get('/healthz', async () => ({ ok: true, modelConfigured: !!llm }));
 
