@@ -19,6 +19,11 @@ products, so send sample data only, never real guest data.
 
 A request makes up to three model calls and can take a minute.
 
+## Deploy (Vercel)
+
+Add New > Project and import this repository, then set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` under Environment Variables before deploying.
+The result cache and the hourly generation limit are held in memory, so on Vercel they reset with each new instance and are not shared between instances.
+
 ## Deploy (Render)
 
 New > Blueprint, pick this repository (`render.yaml`), then set `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` in the dashboard.

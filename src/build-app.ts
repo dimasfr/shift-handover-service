@@ -7,8 +7,6 @@ import { generateHandover, type Handover } from './handover.js';
 import { requestSchema } from './input.js';
 import type { Llm } from './llm.js';
 
-const root = new URL('../', import.meta.url);
-
 export interface AppOptions {
   llm: Llm | null;
   logger?: boolean;
@@ -21,13 +19,13 @@ export async function buildApp({ llm, logger = true, maxPerHour = 30 }: AppOptio
   const cache = new Map<string, Promise<Handover>>();
   let recent: number[] = [];
 
-  await app.register(fastifyStatic, { root: fileURLToPath(new URL('public', root)) });
+  await app.register(fastifyStatic, { root: fileURLToPath(new URL('../public', import.meta.url)) });
 
   app.get('/healthz', async () => ({ ok: true, modelConfigured: !!llm }));
 
   app.get('/sample', async () => {
-    const { hotel, events } = JSON.parse(await readFile(new URL('data/events.json', root), 'utf8'));
-    return { hotel, events, proseText: await readFile(new URL('data/night-logs.md', root), 'utf8') };
+    const { hotel, events } = JSON.parse(await readFile(new URL('../data/events.json', import.meta.url), 'utf8'));
+    return { hotel, events, proseText: await readFile(new URL('../data/night-logs.md', import.meta.url), 'utf8') };
   });
 
   app.post('/handover', async (request, reply) => {

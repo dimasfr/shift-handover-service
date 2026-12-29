@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { buildApp } from '../src/app.js';
+import { buildApp } from '../src/build-app.js';
 import { normalizeEvents, shiftOf, type HandoverRequest } from '../src/input.js';
 import type { Llm } from '../src/llm.js';
 import { buildProseSources } from '../src/prose.js';
