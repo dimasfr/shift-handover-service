@@ -12,4 +12,8 @@ const app: FastifyInstance = await buildApp({ llm, maxPerHour: Number(process.en
 if (llm) app.log.info({ model: llm.model }, 'model configured');
 else app.log.warn('neither GEMINI_API_KEY nor ANTHROPIC_API_KEY is set; generation requests will return 503');
 
-await app.listen({ port: Number(process.env.PORT) || 3000, host: '0.0.0.0' });
+// Not awaited: Vercel wraps listen(), and awaiting it at module load can leave requests hanging.
+app.listen({ port: Number(process.env.PORT) || 3000, host: '0.0.0.0' }).catch((err) => {
+  app.log.error({ err }, 'server failed to start');
+  process.exit(1);
+});
